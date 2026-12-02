@@ -10,6 +10,7 @@ export default defineConfig({
     proxy: {
       '/predict': 'http://localhost:8000',
       '/analyze-resume': 'http://localhost:8000',
+      '/predict-job-match': 'http://localhost:8000',
       '/health': 'http://localhost:8000',
     },
   },

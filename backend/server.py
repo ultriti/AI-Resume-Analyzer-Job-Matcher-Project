@@ -1,4 +1,4 @@
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,10 +14,19 @@ from keras.models import load_model
 from tensorflow.keras.preprocessing.sequence import pad_sequences
 import numpy as np
 
-
 # ------
 from dependencies.Funtions import extract_information, multiple_job_analysis
-
+from dependencies.job_match_prediction import load_job_match_predictor
+from dependencies.pdf_funtionality import file_text_extraction
+from pypdf.errors import PdfReadError
+from schema.InputSchema import (
+    TextInput,
+    PredictionResponse,
+    JobMatch,
+    JobMatchPredictionResponse,
+    ResumeAnalysisResponse,
+    HealthRepsonse,
+)
 
 # ------------------------------------------
 # load models and all other artifacts
@@ -44,46 +53,6 @@ labels = [
     "Product & Management",
     "Software Engineering",
 ]
-
-
-# --------------------------------------
-#  input schema -----------------------
-class TextInput(BaseModel):
-    text: str = Field(
-        ...,
-        min_length=1,
-        max_length=2000,
-        description="the sentence to analyze",
-        json_schema_extra={"example": "i am so much happy for this"},
-    )
-
-
-class PredictionResponse(BaseModel):
-    text: str
-    prediction_emotion: str
-    confidence: float
-    all_probabilities: dict[str, float]
-
-
-class JobMatch(BaseModel):
-    role: str
-    score: float
-    matched_skills: list[str]
-    missing_skills: list[str]
-
-
-class ResumeAnalysisResponse(BaseModel):
-    job_title: Optional[str]
-    skills: list[str]
-    prediction_category: str
-    confidence: float
-    all_probabilities: dict[str, float]
-    job_analysis: list[JobMatch]
-
-
-class HealthRepsonse(BaseModel):
-    status: str
-    model_loaded: bool
 
 
 # -------------------------------------
@@ -165,8 +134,10 @@ def predict_category(input_text: str) -> PredictionResponse:
             status_code=503, detail="Model not loaded yet. Please load the model."
         )
 
+    # ------------ preprocess the texts ---------------
     text = preprocessed_text(input_text)
-    tokenized_text = tokenizer.texts_to_sequences([text])
+    tokenized_text = tokenizer.texts_to_sequences([text]) # tokenizing with saved to artifacts 
+    
     padded_text = pad_sequences(
         tokenized_text, maxlen=max_seq_len, padding="post", truncating="post"
     )
@@ -206,3 +177,34 @@ def analyze_resume(file: UploadFile = File(...)):
         all_probabilities=prediction_result.all_probabilities,
         job_analysis=job_analysis,
     )
+
+
+@app.post("/predict-job-match", response_model=JobMatchPredictionResponse)
+def predict_job_match(
+    file: UploadFile = File(...),
+    job_description: str = Form(..., min_length=1, max_length=30000),
+):
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=415, detail="Upload a PDF resume.")
+
+    try:
+        resume_text = file_text_extraction(file.file).strip()
+    except PdfReadError as error:
+        raise HTTPException(status_code=422, detail="The uploaded PDF could not be read.") from error
+    if not resume_text:
+        raise HTTPException(
+            status_code=422,
+            detail="No readable text was found in the uploaded PDF resume.",
+        )
+    if not job_description.strip():
+        raise HTTPException(status_code=422, detail="Enter a job description.")
+
+    try:
+        predictor = load_job_match_predictor(str(ARTIFACTS_DIR))
+    except FileNotFoundError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Job match model artifacts are missing from the backend Artifacts directory.",
+        ) from error
+
+    return predictor.predict(resume_text, job_description.strip())

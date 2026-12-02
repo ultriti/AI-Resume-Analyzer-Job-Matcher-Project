@@ -1,8 +1,8 @@
-import React from "react";
 import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import PredictPage from "./pages/predict/PredictPage";
 import ResumePage from "./pages/resume/ResumePage";
+import JobMatchPage from "./pages/job-match/JobMatchPage";
 
 const App = () => {
   return (
@@ -14,6 +14,7 @@ const App = () => {
             <Route path="/" element={<PredictPage />} />
             <Route path="/predict" element={<PredictPage />} />
             <Route path="/resume" element={<ResumePage />} />
+            <Route path="/job-match" element={<JobMatchPage />} />
           </Routes>
         </main>
         <Footer />

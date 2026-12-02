@@ -1,6 +1,4 @@
 from pypdf import PdfReader
-import re
-import spacy
 
 def file_text_extraction(pdf_path):
     reader = PdfReader(pdf_path)

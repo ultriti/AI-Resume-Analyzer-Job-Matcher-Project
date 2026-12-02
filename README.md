@@ -165,6 +165,13 @@ curl.exe -X POST http://127.0.0.1:8000/analyze-resume -F "file=@resume.pdf"
 
 The response includes `job_title`, the filtered `skills`, `prediction_category`, `confidence`, `all_probabilities`, and `job_analysis`. `job_analysis` is ranked by role match score; each entry contains `role`, `score`, `matched_skills`, and `missing_skills`. When no supported title is detected, skills are extracted without role filtering and `job_title` is `null`.
 
+### `POST /predict-job-match`
+Accepts a PDF resume and a `job_description` multipart field. It uses the saved job-match model artifacts in `backend/Artifacts/` to return a match percentage, match label, and matched/missing skills.
+
+```powershell
+curl.exe -X POST http://127.0.0.1:8000/predict-job-match -F "file=@resume.pdf" -F "job_description=Python engineer with experience in machine learning and AWS"
+```
+
 ### `GET /health`
 Returns the operational status of the server and confirms whether the BiGRU model and Tokenizer artifacts are loaded.
 

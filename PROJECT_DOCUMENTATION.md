@@ -102,13 +102,21 @@ These are stakeholder/use-case roles, not authenticated application roles. The c
 
 **Interpretation:** The percentage is a ratio of matched catalog requirements to total requirements for a role. It is not a hiring probability or a measure of competency.
 
-### UC-04 — Integrate classification into another service
+### UC-04 — Predict resume-to-job match
+
+**Primary actor:** Job seeker or career coach  
+**Input:** A PDF resume and a job description  
+**Outcome:** A trained regression model returns a match percentage and label, with recognized matched and missing skills from the model vocabulary.
+
+**Interpretation:** The model score is a comparison estimate, not a hiring decision or a calibrated probability of job success.
+
+### UC-05 — Integrate classification into another service
 
 **Primary actor:** Product or platform engineer  
 **Input:** JSON text or multipart PDF request  
 **Outcome:** A typed JSON response from the FastAPI endpoints.
 
-### UC-05 — Check model service readiness
+### UC-06 — Check model service readiness
 
 **Primary actor:** Operator or integration client  
 **Input:** `GET /health`  
@@ -173,7 +181,7 @@ Each requirement is counted at most once. The result includes matched requiremen
 
 The repository includes:
 
-- A **React 19 / Vite** application under `frontend/` with text-prediction and resume-analysis routes, a model-health indicator, probability bars, and expandable role-match cards.
+- A **React 19 / Vite** application under `frontend/` with text-prediction, resume-analysis, and resume-to-job match routes, a model-health indicator, probability bars, and expandable role-match cards.
 - A **static HTML/CSS/JavaScript** interface under `static/`, which is served by the FastAPI root route.
 
 The two interfaces are separate implementations and should not be assumed to have identical functionality.
@@ -313,8 +321,11 @@ The role comparison helper exists in the repository. Confirm that the deployed A
 |---|---|---|
 | Trained classifier | `Artifacts/BiGRU_Model.keras` | Predicts one of the seven career categories |
 | Tokenizer | `Artifacts/tokenizer.pkl` | Converts normalized text into model-compatible sequences |
+| Job-match regressor and preprocessing assets | `Artifacts/best_match_model.joblib`, `tfidf_vectorizer.joblib`, `svd_model.joblib`, `feature_scaler.joblib`, `skills_vocab.json`, and `model_metadata.json` | Predicts a resume-to-job match score and identifies recognized matched/missing skills |
 
-Both artifacts are loaded during the FastAPI lifespan startup. If either is missing or incompatible, the service may fail to start or may not be ready to serve predictions.
+The classifier and tokenizer are loaded during FastAPI lifespan startup. If either is missing or incompatible, the service may fail to start or may not be ready to serve predictions.
+
+The job-match artifact set is loaded on its first prediction request and cached for subsequent requests. It must use scikit-learn 1.7.2, matching the version used to serialize the saved preprocessing objects.
 
 ### 11.2 Dataset files
 
@@ -373,6 +384,16 @@ curl.exe -X POST http://127.0.0.1:8000/analyze-resume -F "file=@resume.pdf"
 
 The current FastAPI response includes `job_title`, `skills`, `prediction_category`, `confidence`, `all_probabilities`, and a ranked `job_analysis` list with each role's score and matched/missing skills.
 
+### `POST /predict-job-match`
+
+Accepts a PDF resume in the `file` multipart field and the role text in the `job_description` multipart field.
+
+```powershell
+curl.exe -X POST http://127.0.0.1:8000/predict-job-match -F "file=@resume.pdf" -F "job_description=Python engineer with experience in machine learning and AWS"
+```
+
+Returns `match_percentage`, `match_label`, `matched_skills`, `missing_skills`, and `model_name`. This is a separate trained model from the BiGRU category classifier.
+
 ### `GET /health`
 
 Returns a service status message and `model_loaded`, which indicates whether the model and tokenizer are present in the in-memory model registry.
@@ -383,7 +404,7 @@ Returns a service status message and `model_loaded`, which indicates whether the
 |---|---|
 | `415` | The uploaded filename is not a PDF |
 | `422` | Input validation failed or no supported resume skills were recognized |
-| `503` | The classifier or tokenizer is not loaded |
+| `503` | The classifier or tokenizer is not loaded, or the job-match artifacts are unavailable |
 
 FastAPI's interactive API documentation is available at `/docs` when the service is running.
 

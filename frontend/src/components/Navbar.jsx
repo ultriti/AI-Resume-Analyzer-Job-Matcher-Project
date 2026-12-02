@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 
 export default function Navbar() {
@@ -21,7 +21,7 @@ export default function Navbar() {
   }, []);
 
   const linkClass = ({ isActive }) =>
-    `flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
+    `flex items-center gap-2 px-2 sm:px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
       isActive
         ? "bg-[var(--color-accent)]/15 text-[var(--color-accent-light)] shadow-[0_0_12px_rgba(108,92,231,0.15)]"
         : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-white/[0.04]"
@@ -29,7 +29,7 @@ export default function Navbar() {
 
   return (
     <nav className="sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]/80 backdrop-blur-xl">
-      <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+      <div className="max-w-6xl mx-auto px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-y-2">
         {/* Logo */}
         <NavLink to="/" className="flex items-center gap-3 group">
           <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-[var(--color-accent)] to-[var(--color-accent-dark)] flex items-center justify-center shadow-lg shadow-[var(--color-accent)]/20 group-hover:shadow-[var(--color-accent)]/40 transition-shadow duration-300">
@@ -46,7 +46,7 @@ export default function Navbar() {
         </NavLink>
 
         {/* Links */}
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-2">
           <NavLink to="/predict" end className={linkClass}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
             Text Predict
@@ -55,9 +55,13 @@ export default function Navbar() {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
             Resume Analyze
           </NavLink>
+          <NavLink to="/job-match" className={linkClass}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/><path d="M8 11h6M11 8v6"/></svg>
+            Job Match
+          </NavLink>
 
           {/* Health dot */}
-          <div className="ml-3 flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-bold"
+          <div className="ml-1 sm:ml-3 flex items-center gap-2 px-2 sm:px-3 py-1.5 rounded-full border text-xs font-bold"
             style={{
               borderColor: health === true ? "var(--color-success-border)" : health === false ? "var(--color-danger-border)" : "var(--color-border)",
               background: health === true ? "var(--color-success-bg)" : health === false ? "var(--color-danger-bg)" : "transparent",

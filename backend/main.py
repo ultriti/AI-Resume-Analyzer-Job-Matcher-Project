@@ -1,4 +1,4 @@
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,8 +14,12 @@ import numpy as np
 
 
 from dependencies.Funtions import extract_information, multiple_job_analysis
+from dependencies.job_match_prediction import load_job_match_predictor
+from dependencies.pdf_funtionality import file_text_extraction
+from pypdf.errors import PdfReadError
 from schema.InputSchema import (
     HealthRepsonse,
+    JobMatchPredictionResponse,
     PredictionResponse,
     ResumeAnalysisResponse,
     TextInput,
@@ -179,3 +183,34 @@ def analyze_resume(file: UploadFile = File(...)):
         all_probabilities=prediction_result.all_probabilities,
         job_analysis=job_analysis,
     )
+
+
+@app.post("/predict-job-match", response_model=JobMatchPredictionResponse)
+def predict_job_match(
+    file: UploadFile = File(...),
+    job_description: str = Form(..., min_length=1, max_length=30000),
+):
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=415, detail="Upload a PDF resume.")
+
+    try:
+        resume_text = file_text_extraction(file.file).strip()
+    except PdfReadError as error:
+        raise HTTPException(status_code=422, detail="The uploaded PDF could not be read.") from error
+    if not resume_text:
+        raise HTTPException(
+            status_code=422,
+            detail="No readable text was found in the uploaded PDF resume.",
+        )
+    if not job_description.strip():
+        raise HTTPException(status_code=422, detail="Enter a job description.")
+
+    try:
+        predictor = load_job_match_predictor(str(ARTIFACTS_DIR))
+    except FileNotFoundError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Job match model artifacts are missing from the backend Artifacts directory.",
+        ) from error
+
+    return predictor.predict(resume_text, job_description.strip())

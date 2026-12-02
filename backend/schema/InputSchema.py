@@ -37,6 +37,14 @@ class ResumeAnalysisResponse(BaseModel):
     job_analysis: list[JobMatch]
 
 
+class JobMatchPredictionResponse(BaseModel):
+    match_percentage: float
+    match_label: str
+    matched_skills: list[str]
+    missing_skills: list[str]
+    model_name: str
+
+
 class HealthRepsonse(BaseModel):
     status: str
     model_loaded: bool
